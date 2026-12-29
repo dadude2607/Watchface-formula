@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">TAG Heuer F1</string>
+    <string name="watch_face_name">TAG Heuer F1</string>
+    <string name="error_no_native_app">Keine native App für dieses Ziel gefunden.</string>
+    <string name="error_activity_recognition">Schrittberechtigung nicht erteilt.</string>
+</resources>
