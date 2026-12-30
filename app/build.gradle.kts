@@ -46,6 +46,8 @@ android {
 dependencies {
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.activity:activity-ktx:1.9.0")
+    implementation("androidx.health:health-services-client:1.0.0")
+    implementation("com.google.guava:guava:31.1-android")
     implementation("androidx.health.connect:connect-client:1.0.0-alpha10")
     implementation("androidx.wear.watchface:watchface:1.2.1")
     implementation("androidx.wear.watchface:watchface-style:1.2.1")

@@ -35,7 +35,7 @@ class HealthConnectStepSourceImpl(
                     timeRangeFilter = TimeRangeFilter.between(start, dateTime.toInstant())
                 )
             )
-            response[StepsRecord.COUNT_TOTAL] ?: 0L
+            response[StepsRecord.COUNT_TOTAL]
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {

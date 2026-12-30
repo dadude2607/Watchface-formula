@@ -2,6 +2,7 @@ package de.andre.tagheuerwatchface
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.PorterDuff
@@ -11,6 +12,7 @@ import android.os.Looper
 import android.os.SystemClock
 import android.view.SurfaceHolder
 import androidx.wear.watchface.CanvasType
+import androidx.wear.watchface.ComplicationSlot
 import androidx.wear.watchface.DrawMode
 import androidx.wear.watchface.Renderer
 import androidx.wear.watchface.TapEvent
@@ -31,7 +33,8 @@ class TagHeuerRenderer(
     private val context: Context,
     surfaceHolder: SurfaceHolder,
     private val watchState: WatchState,
-    currentUserStyleRepository: CurrentUserStyleRepository
+    currentUserStyleRepository: CurrentUserStyleRepository,
+    private val samsungStepsSlot: ComplicationSlot?
 ) : Renderer.CanvasRenderer2<TagHeuerRenderer.SharedAssets>(
     surfaceHolder,
     currentUserStyleRepository,
@@ -46,7 +49,9 @@ class TagHeuerRenderer(
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val handler = Handler(Looper.getMainLooper())
-    private val painter = WatchFacePainter()
+    private val painter = WatchFacePainter(
+        BitmapFactory.decodeResource(context.resources, R.drawable.formula_dial)
+    )
     private val tapController = WatchFaceTapController()
     private val stopwatchStore = StopwatchStore(context)
     private var stopwatchState = stopwatchStore.load()
@@ -63,7 +68,11 @@ class TagHeuerRenderer(
     }
 
     private val stepCounterRepository = StepCounterRepository(context) {
-        scheduleStepInvalidation()
+        if (isInteractiveVisible()) scheduleStepInvalidation()
+    }
+
+    private val dailyStepsRepository = DailyStepsRepository(context) {
+        if (isInteractiveVisible()) scheduleStepInvalidation()
     }
 
     private val healthConnectStepRepository = HealthConnectStepRepository(
@@ -88,14 +97,8 @@ class TagHeuerRenderer(
         super.init()
         batteryRepository.start()
         scope.launch {
-            watchState.isAmbient.combine(watchState.isVisible) { ambient, visible ->
-                ambient != true && visible != false
-            }.collect { interactive ->
-                if (interactive) {
-                    stepCounterRepository.ensureStartedIfPermitted()
-                } else {
-                    stepCounterRepository.stop()
-                }
+            watchState.isVisible.collect { visible ->
+                if (visible == true) dailyStepsRepository.requestPendingUpdates()
             }
         }
         updateStopwatchRendering()
@@ -117,6 +120,17 @@ class TagHeuerRenderer(
         } else {
             zonedDateTime.withZoneSameInstant(ZoneId.systemDefault())
         }
+        val samsungSteps = SamsungStepsComplication.count(
+            samsungStepsSlot?.complicationData?.value,
+            context.resources,
+            displayDateTime.toInstant()
+        )
+        val stepsPermissionGranted = stepCounterRepository.hasActivityRecognitionPermission()
+        val platformSteps = if (stepsPermissionGranted) {
+            dailyStepsRepository.stepsToday(displayDateTime)
+        } else {
+            null
+        }
         if (!isScreenshot) {
             val dateKey = displayDateTime.toLocalDate().toString()
             if (lastRenderDateKey != dateKey) {
@@ -127,10 +141,15 @@ class TagHeuerRenderer(
                 dateKey,
                 displayDateTime.zone
             )
-            if (isInteractiveVisible()) {
-                stepCounterRepository.ensureStartedIfPermitted()
-                healthConnectStepRepository.refreshIfDue(displayDateTime)
+            if (stepsPermissionGranted && watchState.isVisible.value == true) {
+                dailyStepsRepository.ensureStarted()
+            } else if (!stepsPermissionGranted) {
+                dailyStepsRepository.stop()
             }
+            if (watchState.isVisible.value == true || !stepsPermissionGranted) {
+                stepCounterRepository.ensureStartedIfPermitted()
+            }
+            if (isInteractiveVisible()) healthConnectStepRepository.refreshIfDue(displayDateTime)
         }
         painter.draw(
             canvas = canvas,
@@ -140,8 +159,13 @@ class TagHeuerRenderer(
                 stopwatch = stopwatchState,
                 stopwatchElapsedMillis = stopwatchState.elapsed(SystemClock.elapsedRealtime()),
                 batteryPercent = batteryPercent,
-                stepsToday = healthStepsToday ?: stepCounterRepository.stepsToday,
-                ambient = renderParameters.drawMode == DrawMode.AMBIENT
+                stepsToday = samsungSteps ?: selectDailySteps(
+                    healthConnectSteps = healthStepsToday,
+                    platformSteps = platformSteps,
+                    sensorSteps = stepCounterRepository.stepsToday.takeIf { stepsPermissionGranted }
+                ),
+                ambient = renderParameters.drawMode == DrawMode.AMBIENT,
+                stepsPermissionRequired = !stepsPermissionGranted
             ),
             metrics = metrics
         )
@@ -180,6 +204,7 @@ class TagHeuerRenderer(
         scope.cancel()
         handler.removeCallbacksAndMessages(null)
         batteryRepository.stop()
+        dailyStepsRepository.stop()
         stepCounterRepository.stop()
         super.onDestroy()
     }
@@ -205,7 +230,9 @@ class TagHeuerRenderer(
 
     private fun openNativeStepsWithPermissions() {
         if (PermissionActivity.requiresPermissionRequest(context)) {
-            context.startActivity(Intent(context, PermissionActivity::class.java))
+            val intent = Intent(context, PermissionActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            context.startActivity(intent)
         } else {
             NativeAppLauncher.openNativeSteps(context)
         }

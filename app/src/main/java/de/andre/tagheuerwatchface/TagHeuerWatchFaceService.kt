@@ -17,7 +17,7 @@ class TagHeuerWatchFaceService : WatchFaceService() {
     override fun createComplicationSlotsManager(
         currentUserStyleRepository: CurrentUserStyleRepository
     ): ComplicationSlotsManager = ComplicationSlotsManager(
-        emptyList(),
+        listOf(SamsungStepsComplication.createSlot()),
         currentUserStyleRepository
     )
 
@@ -31,7 +31,8 @@ class TagHeuerWatchFaceService : WatchFaceService() {
             context = applicationContext,
             surfaceHolder = surfaceHolder,
             watchState = watchState,
-            currentUserStyleRepository = currentUserStyleRepository
+            currentUserStyleRepository = currentUserStyleRepository,
+            samsungStepsSlot = complicationSlotsManager.complicationSlots[SamsungStepsComplication.ID]
         )
         return WatchFace(
             watchFaceType = WatchFaceType.ANALOG,
@@ -42,7 +43,9 @@ class TagHeuerWatchFaceService : WatchFaceService() {
                 tapEvent: TapEvent,
                 complicationSlot: ComplicationSlot?
             ) {
-                renderer.onTapEvent(tapType, tapEvent)
+                if (complicationSlot?.complicationData?.value?.tapAction == null) {
+                    renderer.onTapEvent(tapType, tapEvent)
+                }
             }
         })
     }

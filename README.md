@@ -13,20 +13,20 @@ Native Wear-OS-Watch-Face für die Galaxy Watch 6 (Kotlin, AndroidX `WatchFaceSe
 - Links Schritte mit Tagesziel (Standard: 10.000). Der Ring zeigt den aktuellen Ziel-Rundgang; nach 100 % beginnt die nächste Runde mit einer anderen Farbe.
 - Tipp auf Schritte öffnet die native Samsung-Health-Schrittseite über `health://steps` im expliziten Paket `com.samsung.android.wear.shealth` (Fallback: Start der nativen App). Es gibt keine eigens programmierte Schrittübersicht.
 - Tipp auf das Datum öffnet native Kalender-Apps in den expliziten Paketen `com.google.android.calendar` oder `com.sec.android.app.calendar`. Es gibt keine eigens programmierte Kalenderübersicht.
-- `PermissionActivity` fragt bei Bedarf nacheinander Health-Connect-`READ_STEPS` und `ACTIVITY_RECOGNITION` über die Activity-Result-API ab; nach der Erlaubnis wird die native Schrittseite geöffnet.
+- Beim ersten Tipp auf die Schrittanzeige fragt `PermissionActivity` nach `ACTIVITY_RECOGNITION` und kehrt danach zum Zifferblatt zurück. Bei einem weiteren Tipp kann sie optional Health-Connect-`READ_STEPS` abfragen und öffnet anschließend die native Schrittseite.
 
 ## Energie und Lesbarkeit
 
 - Interactive Idle-Modus: etwa 1 Bild/Sekunde, nur bei sichtbaren interaktiven Frames.
 - Laufende Stoppuhr: etwa 10 Bilder/Sekunde nur im interaktiven Modus.
-- Ambient-Modus: monochrom, ohne Sekundenzeiger und ohne Daueranimation.
-- Schritt-Updates werden auf maximal 1 Invalidierung/Sekunde gedrosselt; Akku-/Schritt-Invalidierungen werden im Ambient-Modus unterdrückt.
+- Ambient-Modus: gleicher Sonnenschliff, gleiche Metallzeiger und Anzeigen wie im Aktivmodus, mit zurückgenommenen Farben, ohne Sekundenzeiger und ohne Daueranimation.
+- Wear OS Health Services liefert gebündelte Tageswerte. Der direkte Schrittsensor zählt parallel, solange der Renderer läuft, auch bei ausgeschaltetem Display. Schritt-Updates werden im Aktivmodus auf maximal 1 Invalidierung/Sekunde gedrosselt. Im Ambient-Modus lösen Akku- und Schrittänderungen keine eigenen Frames aus.
 - Fehlgeschlagene Sensor-Registrierungen werden mit 5 Sekunden Backoff wiederholt.
-- Battery- und Sensor-Receiver werden beim Zerstören des Renderers registriert bzw. abgemeldet.
+- Battery- und Sensor-Receiver werden beim Zerstören des Renderers abgemeldet.
 
 ## Schritte und native Apps
 
-Die Watch Face verwendet `Sensor.TYPE_STEP_COUNTER` mit persistenter Tages-/Boot-Historie inklusive Boot-ID und `elapsedRealtime`. Wenn Health Connect verfügbar ist und `READ_STEPS` erteilt wurde, werden Tageswerte stattdessen über `StepsRecord.COUNT_TOTAL` für den aktuellen lokalen Tag aggregiert. Ohne vorherigen Sensor-Snapshot wird am ersten Sensorwert eine Baseline gesetzt, statt eine wanduhrbasierte Boot-Zeit zu schätzen. Nach einem Reboot werden Raw-Schritte desselben Tages gezählt; bei jedem Datumswechsel verwendet der Sensor-Fallback eine sichere Null-Baseline, damit keine vorherigen Tages-Schritte ins neue Tageskonto gelangen. Der Hardware-Zähler kann von Samsung Health oder Google Health abweichen. Die native Schrittseite wird über `health://steps` im expliziten Paket `com.samsung.android.wear.shealth` geöffnet; falls diese App oder der Deep-Link nicht verfügbar ist, wird die native App gestartet. Es erscheint kein eigener Übersichtsbildschirm.
+Wenn die Samsung-Health-Komplikation einen Schrittwert liefert, zeigt Formula diesen Wert an. Als Rückfall verwendet die Watch Face den Tageszähler `STEPS_DAILY` von Wear OS Health Services. Zusätzlich nutzt sie `Sensor.TYPE_STEP_COUNTER` mit persistenter Tages-/Boot-Historie inklusive Boot-ID und `elapsedRealtime`. Wenn Health Connect verfügbar ist und `READ_STEPS` erteilt wurde, werden Tageswerte auch über `StepsRecord.COUNT_TOTAL` für den aktuellen lokalen Tag aggregiert. Ohne vorherigen Sensor-Snapshot wird am ersten Sensorwert eine Baseline gesetzt, statt eine wanduhrbasierte Boot-Zeit zu schätzen. Nach einem Reboot werden Raw-Schritte desselben Tages gezählt; bei jedem Datumswechsel verwendet der Sensor-Fallback eine sichere Null-Baseline, damit keine vorherigen Tages-Schritte ins neue Tageskonto gelangen. Unter den Rückfallquellen zeigt Formula den höchsten verfügbaren Tageswert an. Die Quellen werden nicht addiert, da sie dieselben Schritte enthalten können. Der Wert kann von Samsung Health oder Google Health abweichen. Die native Schrittseite wird über `health://steps` im expliziten Paket `com.samsung.android.wear.shealth` geöffnet; falls diese App oder der Deep-Link nicht verfügbar ist, wird die native App gestartet. Es erscheint kein eigener Übersichtsbildschirm.
 
 ## Build und Verifikation
 

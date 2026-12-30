@@ -16,24 +16,24 @@ class PermissionActivity : ComponentActivity() {
     private val healthPermissionLauncher = registerForActivityResult(
         PermissionController.createRequestPermissionResultContract()
     ) {
-        // The renderer checks the actual grant state before using Health Connect.
-        requestActivityRecognitionIfNeeded()
+        openNativeStepsAndFinish()
     }
 
     private val activityRecognitionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
-        if (granted) {
-            openNativeStepsAndFinish()
-        } else {
+        if (!granted) {
             Toast.makeText(this, R.string.error_activity_recognition, Toast.LENGTH_SHORT).show()
-            finish()
         }
+        finish()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (HealthConnectStepRepository.isAvailable(this) &&
+        if (savedInstanceState != null) return
+        if (!hasActivityRecognitionPermission()) {
+            activityRecognitionLauncher.launch(Manifest.permission.ACTIVITY_RECOGNITION)
+        } else if (HealthConnectStepRepository.isAvailable(this) &&
             !HealthConnectStepRepository.hasReadStepsPermission(this)
         ) {
             try {
@@ -41,18 +41,10 @@ class PermissionActivity : ComponentActivity() {
                     setOf(HealthPermission.getReadPermission(StepsRecord::class))
                 )
             } catch (_: Exception) {
-                requestActivityRecognitionIfNeeded()
+                openNativeStepsAndFinish()
             }
         } else {
-            requestActivityRecognitionIfNeeded()
-        }
-    }
-
-    private fun requestActivityRecognitionIfNeeded() {
-        if (hasActivityRecognitionPermission()) {
             openNativeStepsAndFinish()
-        } else {
-            activityRecognitionLauncher.launch(Manifest.permission.ACTIVITY_RECOGNITION)
         }
     }
 
@@ -73,9 +65,9 @@ class PermissionActivity : ComponentActivity() {
                 context,
                 Manifest.permission.ACTIVITY_RECOGNITION
             ) != PackageManager.PERMISSION_GRANTED
-            val healthConnectMissing = HealthConnectStepRepository.isAvailable(context) &&
-                !HealthConnectStepRepository.hasReadStepsPermission(context)
-            return activityRecognitionMissing || healthConnectMissing
+            return activityRecognitionMissing ||
+                (HealthConnectStepRepository.isAvailable(context) &&
+                    !HealthConnectStepRepository.hasReadStepsPermission(context))
         }
     }
 }

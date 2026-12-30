@@ -23,22 +23,22 @@ data class WatchFaceMetrics(val width: Float, val height: Float) {
     val centerY: Float get() = height / 2f
 
     val topSubdialCenter: Point
-        get() = Point(centerX, centerY - size * 0.26f)
+        get() = Point(centerX, centerY - size * 0.238f)
 
     val leftSubdialCenter: Point
-        get() = Point(centerX - size * 0.26f, centerY)
+        get() = Point(centerX - size * 0.271f, centerY - size * 0.009f)
 
     val bottomSubdialCenter: Point
-        get() = Point(centerX, centerY + size * 0.26f)
+        get() = Point(centerX, centerY + size * 0.221f)
 
-    val subdialRadius: Float get() = size * 0.105f
+    val subdialRadius: Float get() = size * 0.117f
 
     val dateRect: WatchFaceRect
         get() {
-            val width = size * 0.12f
-            val height = size * 0.075f
-            val centerX = centerX + size * 0.31f
-            val centerY = centerY
+            val width = size * 0.083f
+            val height = size * 0.083f
+            val centerX = centerX + size * 0.386f
+            val centerY = centerY + size * 0.004f
             return WatchFaceRect(
                 left = centerX - width / 2f,
                 top = centerY - height / 2f,

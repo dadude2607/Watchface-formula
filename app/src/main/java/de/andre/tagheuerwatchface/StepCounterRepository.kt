@@ -131,7 +131,7 @@ class StepCounterRepository(
         onStepsChanged(value)
     }
 
-    private fun hasActivityRecognitionPermission(): Boolean = try {
+    fun hasActivityRecognitionPermission(): Boolean = try {
         ContextCompat.checkSelfPermission(
             appContext,
             Manifest.permission.ACTIVITY_RECOGNITION
